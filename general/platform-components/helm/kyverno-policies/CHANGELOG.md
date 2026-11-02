@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-11
+### Fixed
+- Apply privilege-escalation exclusions to both the IT-Grundschutz and Restricted policies.
+
 ## [1.1.0] - 2026-11-11
 ### Changed
 - Updated chart dependency version: kyverno-policies 3.9.2 → 3.10.0
