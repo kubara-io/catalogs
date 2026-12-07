@@ -75,6 +75,7 @@ This is a fixed assumption and needs to be followed for spoke cluster onboarding
         remoteKey: {{ $.cluster.name }}/{{ $.cluster.stage }}/argocd/{{ .name }}-{{ .stage }}
         remoteKeyProperty: kubeconfig
       additionalLabels:
+        gateway-api-crds: "{{ if eq (dig "networking" "type" "ingress" .) "gateway" }}enabled{{ else }}disabled{{ end }}"
 {{- range $svcName, $svc := .services }}
         {{ $svcName }}: "{{ index $svc "status" | default "disabled" }}"
 {{- end }}
@@ -103,6 +104,18 @@ This is a fixed assumption and needs to be followed for spoke cluster onboarding
           name: cluster-credential-rotator
           path: cluster-credential-rotator
           namespace: kubara-system
+{{- $hasGateway := eq $networkingType "gateway" }}
+{{- range .spokes }}
+  {{- if eq (dig "networking" "type" "ingress" .) "gateway" }}
+    {{- $hasGateway = true }}
+  {{- end }}
+{{- end }}
+{{- if $hasGateway }}
+        gateway-api-crds:
+          name: gateway-api-crds
+          path: gateway-api-crds
+          namespace: kube-system
+{{- end }}
 {{- range $serviceName := keys .cluster.services | sortAlpha }}
 {{- if ne $serviceName "cluster-credential-rotator" }}
         {{ $serviceName }}:
@@ -124,7 +137,11 @@ inClusterSecretLabels:
 {{- if (eq .cluster.type "hub") }}
 ## Hub labels
   argocd: "{{ .cluster.argocd.selfManaged | default "disabled" }}"
+<<<<<<< HEAD
   cluster-credential-rotator: "enabled"
+=======
+  gateway-api-crds: "{{ if eq $networkingType "gateway" }}enabled{{ else }}disabled{{ end }}"
+>>>>>>> eb13c23 (feat: gateway-api-crd chart, appset and renovate config for automated updates)
 {{- range $serviceName := keys .cluster.services | sortAlpha }}
   {{ $serviceName }}: "{{ index $.cluster.services $serviceName "status" | default "disabled" }}"
 {{- end }}
