@@ -71,6 +71,7 @@ This is a fixed assumption and needs to be followed for spoke cluster onboarding
         remoteKey: {{ $.cluster.name }}/{{ $.cluster.stage }}/argocd/{{ .name }}-{{ .stage }}
         remoteKeyProperty: kubeconfig
       additionalLabels:
+        gateway-api-crds: "{{ if eq (dig "networking" "type" "ingress" .) "gateway" }}enabled{{ else }}disabled{{ end }}"
 {{- range $svcName, $svc := .services }}
         {{ $svcName }}: "{{ index $svc "status" | default "disabled" }}"
 {{- end }}
@@ -96,6 +97,18 @@ This is a fixed assumption and needs to be followed for spoke cluster onboarding
           path: argo-cd
           namespace: argocd
 {{- end }}
+{{- $hasGateway := eq $networkingType "gateway" }}
+{{- range .spokes }}
+  {{- if eq (dig "networking" "type" "ingress" .) "gateway" }}
+    {{- $hasGateway = true }}
+  {{- end }}
+{{- end }}
+{{- if $hasGateway }}
+        gateway-api-crds:
+          name: gateway-api-crds
+          path: gateway-api-crds
+          namespace: kube-system
+{{- end }}
 {{- range $serviceName := keys .cluster.services | sortAlpha }}
         {{ $serviceName }}:
           name: {{ $serviceName }}
@@ -115,6 +128,7 @@ inClusterSecretLabels:
 {{- if (eq .cluster.type "hub") }}
 ## Hub labels
   argocd: "{{ .cluster.argocd.selfManaged | default "disabled" }}"
+  gateway-api-crds: "{{ if eq $networkingType "gateway" }}enabled{{ else }}disabled{{ end }}"
 {{- range $serviceName := keys .cluster.services | sortAlpha }}
   {{ $serviceName }}: "{{ index $.cluster.services $serviceName "status" | default "disabled" }}"
 {{- end }}

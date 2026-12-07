@@ -25,9 +25,31 @@
       "matchStrings": [
         "#\\s*renovate:\\s*datasource=(?<datasource>[^\\s]+)\\s+depName=(?<depName>[^\\s]+)(?:\\s+versioning=(?<versioning>[^\\s]+))?\\n\\s*[A-Za-z0-9_]+:\\s*(?:\\$\\{\\{[^}]*\\|\\|\\s*)?[\"']?(?<currentValue>[^\"'\\s{}]+)[\"']?"
       ]
+    },
+    {
+      "customType": "regex",
+      "description": "Update Gateway API CRDs in Helm Chart",
+      "managerFilePatterns": ["/^bootstrap\\/platform-components\\/helm\\/gateway-api-crds\\/Chart\\.ya?ml$/"],
+      "matchStrings": [
+        "#\\s*renovate:\\s*datasource=(?<datasource>[^\\s]+)\\s+depName=(?<depName>[^\\s]+)(?:\\s+versioning=(?<versioning>[^\\s]+))?\\nappVersion:\\s*[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
+      ]
     }
   ],
   "packageRules": [
+    {
+      "matchPackageNames": ["kubernetes-sigs/gateway-api"],
+      "postUpgradeTasks": {
+        "commands": [
+          "./.scripts/update_gateway_api_crds.sh \"{{{newVersion}}}\""
+        ],
+        "fileFilters": [
+          "bootstrap/platform-components/helm/gateway-api-crds/templates/gateway-api-standard.yaml",
+          "bootstrap/platform-components/helm/gateway-api-crds/Chart.yaml",
+          "bootstrap/platform-components/helm/gateway-api-crds/CHANGELOG.md"
+        ],
+        "executionMode": "update"
+      }
+    },
     {
       "matchFileNames": ["bootstrap/**"],
       "addLabels": ["bootstrap"]

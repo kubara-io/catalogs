@@ -1,0 +1,8 @@
+---
+apiVersion: v2
+name: gateway-api-crds
+description: Helm chart for Kubernetes Gateway API CRDs
+type: application
+version: 1.6.1
+# renovate: datasource=github-releases depName=kubernetes-sigs/gateway-api
+appVersion: v1.6.1
