@@ -25,7 +25,7 @@
 {{- end -}}
 
 {{- if (eq .cluster.type "hub") }}
-{{- $clusterSecretsProvider := dig "cluster" "argocd" "clusterSecrets" "provider" "auto-rotator" . }}
+{{- $clusterSecretsProvider := dig "cluster" "argocd" "clusterSecrets" "provider" "external-secrets" . }}
 clusterSecrets:
   useExternalSecrets: {{ eq $clusterSecretsProvider "external-secrets" }}
 
