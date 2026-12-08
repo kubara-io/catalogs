@@ -154,6 +154,7 @@ kube-prometheus-stack:
 #      templates:
 #        - /etc/alertmanager/config/*.tmpl
 
+{{- if eq .cluster.terraform.kubernetesType "ske" }}
 # Optional Gardener / STACKIT SKE filters. To enable either filter, insert it into
 # alertmanager.config.route.routes before the general notification routes and
 # keep the "null" receiver defined in alertmanager.config.receivers.
@@ -170,6 +171,7 @@ kube-prometheus-stack:
 #            matchers:
 #              - 'alertname=~"KubeletClientCertificateExpiration|KubeletServerCertificateExpiration"'
 #              - 'severity="warning"'
+{{- end }}
 
     alertmanagerSpec:
 #      # secrets for alertmanager config webhook urls
