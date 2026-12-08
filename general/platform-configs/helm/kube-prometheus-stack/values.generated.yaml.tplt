@@ -154,6 +154,23 @@ kube-prometheus-stack:
 #      templates:
 #        - /etc/alertmanager/config/*.tmpl
 
+# Optional Gardener / STACKIT SKE filters. To enable either filter, insert it into
+# alertmanager.config.route.routes before the general notification routes and
+# keep the "null" receiver defined in alertmanager.config.receivers.
+#
+# Use when the provider manages the node-exporter CPU limit and throttling is expected.
+#          - receiver: "null"
+#            matchers:
+#              - 'alertname="CPUThrottlingHigh"'
+#              - 'namespace="kube-system"'
+#              - 'container="node-exporter"'
+# Use when normal kubelet certificate rotation falls inside the warning window.
+# Critical expiration alerts continue through the usual notification routes.
+#          - receiver: "null"
+#            matchers:
+#              - 'alertname=~"KubeletClientCertificateExpiration|KubeletServerCertificateExpiration"'
+#              - 'severity="warning"'
+
     alertmanagerSpec:
 #      # secrets for alertmanager config webhook urls
 #      secrets:
