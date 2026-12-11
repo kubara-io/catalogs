@@ -15,7 +15,7 @@ namespace:
     pod-security.kubernetes.io/audit: privileged
     pod-security.kubernetes.io/warn: privileged
 loki:
-  deploymentMode: SingleBinary
+  deploymentMode: Monolithic
   singleBinary:
     replicas: 1
     persistence:
@@ -61,8 +61,6 @@ loki:
 {{- with $ingressClass }}
       ingressClassName: {{ . }}
 {{- end }}
-  minio:
-    enabled: false
   # Zero out replica counts of other deployment modes
   backend:
     replicas: 0
@@ -83,8 +81,6 @@ loki:
   compactor:
     replicas: 0
   indexGateway:
-    replicas: 0
-  bloomCompactor:
     replicas: 0
   bloomGateway:
     replicas: 0
