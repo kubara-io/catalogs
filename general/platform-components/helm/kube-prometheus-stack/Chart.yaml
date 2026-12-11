@@ -3,7 +3,7 @@ apiVersion: v2
 name: kube-prometheus-stack
 description: Umbrella Chart for kube-prometheus-stack
 type: application
-version: 11.0.0
+version: 11.0.1
 dependencies:
   - name: template-library
     repository: file://../template-library
