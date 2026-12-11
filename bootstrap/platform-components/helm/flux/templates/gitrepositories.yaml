@@ -1,0 +1,42 @@
+{{- $bv := .Values.bootstrapValues | default dict }}
+{{- $gitOpts := $bv.gitRepository | default dict }}
+{{- $interval := default "1m" $gitOpts.interval }}
+{{- $secretRef := default "" $gitOpts.secretRef }}
+{{- with $bv.platformComponents }}
+{{- if .repoURL }}
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform-components
+  namespace: {{ $.Release.Namespace }}
+spec:
+  interval: {{ $interval }}
+  url: {{ .repoURL | quote }}
+  ref:
+    branch: {{ default "main" .targetRevision | quote }}
+  {{- if $secretRef }}
+  secretRef:
+    name: {{ $secretRef | quote }}
+  {{- end }}
+---
+{{- end }}
+{{- end }}
+{{- with $bv.platformConfigs }}
+{{- if .repoURL }}
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform-configs
+  namespace: {{ $.Release.Namespace }}
+spec:
+  interval: {{ $interval }}
+  url: {{ .repoURL | quote }}
+  ref:
+    branch: {{ default "main" .targetRevision | quote }}
+  {{- if $secretRef }}
+  secretRef:
+    name: {{ $secretRef | quote }}
+  {{- end }}
+---
+{{- end }}
+{{- end }}

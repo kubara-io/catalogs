@@ -1,0 +1,20 @@
+{{- $bv := .Values.bootstrapValues | default dict }}
+{{- $ksOpts := $bv.kustomization | default dict }}
+{{- $interval := default "2m" $ksOpts.interval }}
+{{- $configsPath := default "platform-configs" ($bv.platformConfigs).path }}
+{{- range $cluster := $bv.clusters }}
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: {{ $cluster.name }}-values
+  namespace: {{ $.Release.Namespace }}
+spec:
+  interval: {{ $interval }}
+  path: "./{{ $configsPath }}/{{ $cluster.name }}/helm"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: platform-configs
+    namespace: {{ $.Release.Namespace }}
+---
+{{- end }}
