@@ -17,7 +17,7 @@ spec:
     - name: cert-manager-creates-solver-pod
       expression: >-
         request.operation == 'CREATE' &&
-        request.userInfo.username == {{ .Values.itGrundschutz.standard.requirePodProbes.http01SolverControllerUsername | toJson }} &&
+        request.userInfo.username == {{ .Values.itGrundschutz.standard.requirePodProbes.http01SolverControllerSA | toJson }} &&
         object.apiVersion == 'v1' && object.kind == 'Pod' &&
         object.metadata.?labels.orValue({})[?'acme.cert-manager.io/http01-solver'].orValue('') == 'true' &&
         object.metadata.?ownerReferences.orValue([]).exists(owner,
