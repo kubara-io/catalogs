@@ -1,0 +1,26 @@
+{{- if and .Values.itGrundschutz.standard.enabled (dig "itGrundschutz" "standard" "requirePodProbes" "enabled" true (merge .Values)) }}
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: cert-manager-http01-solver-probes
+  namespace: {{ .Release.Namespace }}
+spec:
+  reportResult: skip
+  properties:
+    reason: >-
+      cert-manager creates a temporary Pod for each HTTP-01 challenge.
+      Its solver pod template does not support container probes.
+  policyRefs:
+    - name: require-pod-probes
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: cert-manager-creates-solver-pod
+      expression: >-
+        request.operation == 'CREATE' &&
+        request.userInfo.username == {{ .Values.itGrundschutz.standard.requirePodProbes.http01SolverControllerSA | toJson }} &&
+        object.apiVersion == 'v1' && object.kind == 'Pod' &&
+        object.metadata.?labels.orValue({})[?'acme.cert-manager.io/http01-solver'].orValue('') == 'true' &&
+        object.metadata.?ownerReferences.orValue([]).exists(owner,
+          owner.apiVersion == 'acme.cert-manager.io/v1' && owner.kind == 'Challenge' &&
+          owner.?controller.orValue(false))
+{{- end }}

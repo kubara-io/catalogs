@@ -260,6 +260,8 @@ itGrundschutz:
       webhookFailurePolicy: Fail
       enableBackgroundScanning: true
     requirePodProbes:
+      # Set to the controller identity when cert-manager uses a custom namespace or service account.
+      http01SolverControllerSA: system:serviceaccount:cert-manager:cert-manager
       enabled: true
       webhookFailurePolicy: Fail
       enableBackgroundScanning: true
