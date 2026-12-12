@@ -3,7 +3,13 @@
 # To customize values, you can add additional files named values-*.yaml to this directory.
 
 {{- if (eq .cluster.type "hub") }}
+{{- $gitopsEngine := dig "gitops" "engine" "argocd" . }}
 {{- $clusterSecretsProvider := dig "gitops" "clusterSecrets" "provider" (dig "cluster" "argocd" "clusterSecrets" "provider" "auto-rotator" .) . }}
+targets:
+  argo:
+    enabled: {{ eq $gitopsEngine "argocd" }}
+  flux:
+    enabled: {{ eq $gitopsEngine "flux" }}
 namespace:
   labels:
     project-name: "{{ .cluster.name }}"

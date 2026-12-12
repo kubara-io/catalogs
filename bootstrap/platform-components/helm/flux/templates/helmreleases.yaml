@@ -19,6 +19,12 @@ spec:
   releaseName: {{ $app.name }}
   storageNamespace: {{ $.Release.Namespace }}
   targetNamespace: {{ default $app.name $app.namespace }}
+  {{- if $app.dependsOn }}
+  dependsOn:
+    {{- range $dep := $app.dependsOn }}
+    - name: {{ $cluster.name }}-{{ $dep }}
+    {{- end }}
+  {{- end }}
   {{- if eq $cluster.type "spoke" }}
   kubeConfig:
     secretRef:

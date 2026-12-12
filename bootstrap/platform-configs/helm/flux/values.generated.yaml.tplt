@@ -34,12 +34,17 @@ bootstrapValues:
         - name: cluster-credential-rotator
           path: cluster-credential-rotator
           namespace: kubara-system
+{{- $certManagerEnabled := eq (dig "cluster" "services" "cert-manager" "status" "disabled" .) "enabled" }}
 {{- range $serviceName := keys .cluster.services | sortAlpha }}
 {{- if and (ne $serviceName "cluster-credential-rotator") (eq (index $.cluster.services $serviceName "status" | default "disabled") "enabled") }}
         - name: {{ $serviceName }}
           path: {{ dig "catalog" "services" $serviceName "chartPath" $serviceName $ }}
 {{- if eq $serviceName "longhorn" }}
           namespace: longhorn
+{{- end }}
+{{- if and $certManagerEnabled (eq $serviceName "kube-prometheus-stack") }}
+          dependsOn:
+            - cert-manager
 {{- end }}
 {{- end }}
 {{- end }}
