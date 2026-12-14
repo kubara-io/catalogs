@@ -22,7 +22,7 @@ metadata:
 spec:
   interval: {{ $interval }}
   releaseName: {{ $app.name }}
-  storageNamespace: {{ $.Release.Namespace }}
+  storageNamespace: {{ ternary "default" $.Release.Namespace (eq $cluster.type "spoke") }}
   targetNamespace: {{ default $app.name $app.namespace }}
   {{- if $app.dependsOn }}
   dependsOn:

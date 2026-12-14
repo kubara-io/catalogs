@@ -121,7 +121,7 @@ metadata:
 spec:
   interval: 5m
   releaseName: {{ $serviceName }}
-  storageNamespace: flux-system
+  storageNamespace: default
   targetNamespace: {{ $serviceName }}
 {{- if and $spokeCertManagerEnabled (eq $serviceName "kube-prometheus-stack") }}
   dependsOn:
