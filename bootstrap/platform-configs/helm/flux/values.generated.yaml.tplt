@@ -11,6 +11,11 @@
 {{- end -}}
 
 {{- if (eq .cluster.type "hub") }}
+{{- $clusterSecretsProvider := dig "gitops" "clusterSecrets" "provider" "auto-rotator" . }}
+{{- $hubExtraValues := dig "cluster" "extraValuesFiles" (dict) . }}
+clusterSecrets:
+  useExternalSecrets: {{ eq $clusterSecretsProvider "external-secrets" }}
+
 bootstrapValues:
   gitRepository:
     interval: 1m
@@ -27,6 +32,18 @@ bootstrapValues:
     repoURL: "{{ $gitRepository.configs.url }}"
     path: "{{ $gitRepository.configs.path | default "platform-configs" }}"
     targetRevision: "{{ $gitRepository.configs.targetRevision | default "main" }}"
+{{- if and .spokes (eq $clusterSecretsProvider "external-secrets") }}
+  spokeExternalSecrets:
+{{- range $spoke := .spokes }}
+    - name: {{ $spoke.name }}
+      secretStoreRef:
+        kind: ClusterSecretStore
+        name: {{ $.cluster.name }}-{{ $.cluster.stage }}
+      remoteRef:
+        remoteKey: {{ $.cluster.name }}/{{ $.cluster.stage }}/flux/{{ $spoke.name }}-{{ $spoke.stage }}
+        remoteKeyProperty: kubeconfig
+{{- end }}
+{{- end }}
   clusters:
     - name: {{ .cluster.name }}
       type: hub
@@ -34,11 +51,18 @@ bootstrapValues:
         - name: cluster-credential-rotator
           path: cluster-credential-rotator
           namespace: kubara-system
+{{- with (index $hubExtraValues "cluster-credential-rotator") }}
+          extraValuesFiles:
+{{- range $extraFile := . }}
+            - {{ $extraFile }}
+{{- end }}
+{{- end }}
 {{- $certManagerEnabled := eq (dig "cluster" "services" "cert-manager" "status" "disabled" .) "enabled" }}
 {{- range $serviceName := keys .cluster.services | sortAlpha }}
 {{- if and (ne $serviceName "cluster-credential-rotator") (eq (index $.cluster.services $serviceName "status" | default "disabled") "enabled") }}
+{{- $chartPath := dig "catalog" "services" $serviceName "chartPath" $serviceName $ }}
         - name: {{ $serviceName }}
-          path: {{ dig "catalog" "services" $serviceName "chartPath" $serviceName $ }}
+          path: {{ $chartPath }}
 {{- if eq $serviceName "longhorn" }}
           namespace: longhorn
 {{- end }}
@@ -46,18 +70,46 @@ bootstrapValues:
           dependsOn:
             - cert-manager
 {{- end }}
+{{- with (index $hubExtraValues $chartPath) }}
+          extraValuesFiles:
+{{- range $extraFile := . }}
+            - {{ $extraFile }}
+{{- end }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- range $spoke := .spokes }}
+{{- $spokeExtraValues := dig "extraValuesFiles" (dict) $spoke }}
+{{- $spokeCertManagerEnabled := eq (dig "services" "cert-manager" "status" "disabled" $spoke) "enabled" }}
     - name: {{ $spoke.name }}
       type: spoke
+{{- with $spoke.gitopsOverrides }}
+      gitopsOverrides:
+{{- if .targetRevision }}
+        targetRevision: {{ .targetRevision | quote }}
+{{- end }}
+{{- if .path }}
+        path: {{ .path | quote }}
+{{- end }}
+{{- end }}
       apps:
 {{- range $serviceName := keys $spoke.services | sortAlpha }}
 {{- if eq (index $spoke.services $serviceName "status" | default "disabled") "enabled" }}
+{{- $chartPath := dig "catalog" "services" $serviceName "chartPath" $serviceName $ }}
         - name: {{ $serviceName }}
-          path: {{ dig "catalog" "services" $serviceName "chartPath" $serviceName $ }}
+          path: {{ $chartPath }}
 {{- if eq $serviceName "longhorn" }}
           namespace: longhorn
+{{- end }}
+{{- if and $spokeCertManagerEnabled (eq $serviceName "kube-prometheus-stack") }}
+          dependsOn:
+            - cert-manager
+{{- end }}
+{{- with (index $spokeExtraValues $chartPath) }}
+          extraValuesFiles:
+{{- range $extraFile := . }}
+            - {{ $extraFile }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

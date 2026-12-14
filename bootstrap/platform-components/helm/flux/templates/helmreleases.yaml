@@ -3,6 +3,10 @@
 {{- $interval := default "5m" $hrOpts.interval }}
 {{- $componentsPath := default "platform-components/helm" ($bv.platformComponents).path }}
 {{- range $cluster := $bv.clusters }}
+{{- $sourceName := "platform-components" }}
+{{- if and $cluster.gitopsOverrides $cluster.gitopsOverrides.targetRevision }}
+{{- $sourceName = printf "platform-components-%s" $cluster.name }}
+{{- end }}
 {{- range $app := $cluster.apps }}
 {{- $isProtected := or (eq $app.name "flux") (eq $app.name "cluster-credential-rotator") }}
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -36,7 +40,7 @@ spec:
       reconcileStrategy: Revision
       sourceRef:
         kind: GitRepository
-        name: platform-components
+        name: {{ $sourceName }}
         namespace: {{ $.Release.Namespace }}
   install:
     createNamespace: false
@@ -54,10 +58,12 @@ spec:
       name: {{ $cluster.name }}-{{ $app.name }}-values
       valuesKey: values.generated.yaml
       optional: true
+    {{- range $extraFile := ($app.extraValuesFiles | default list) }}
     - kind: ConfigMap
       name: {{ $cluster.name }}-{{ $app.name }}-values
-      valuesKey: values-additional.yaml
+      valuesKey: {{ $extraFile }}
       optional: true
+    {{- end }}
 ---
 {{- end }}
 {{- end }}
