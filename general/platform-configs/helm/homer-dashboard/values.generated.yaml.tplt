@@ -32,6 +32,8 @@
 {{- $_ := set $homerIngressAnnotations "traefik.ingress.kubernetes.io/router.middlewares" "oauth2-proxy-oauth-auth@kubernetescrd" }}
 {{- end }}
 {{- $homerIngressAnnotations = mergeOverwrite $homerIngressAnnotations (dig "cluster" "services" "homer-dashboard" "networking" "annotations" (dict) .) }}
+{{- $imagePullSecrets := dig "cluster" "config" "imagePullSecrets" "" . }}
+{{- if not (kindIs "slice" $imagePullSecrets) }}{{- $imagePullSecrets = list (dict "name" "image-pull-secret") }}{{- end }}
 
 ingress:
   {{- if $gateway }}
@@ -50,8 +52,10 @@ namespace:
   labels:
     project-name: "{{ .cluster.name }}"
     stage: "{{ .cluster.stage }}"
+{{- with $imagePullSecrets }}
 imagePullSecrets:
-  - name: image-pull-secret
+  {{- toYaml . | nindent 2 }}
+{{- end }}
 dashboardConfig:
   title: "kubara Developer Portal"
   subtitle: "{{ .cluster.stage }}"

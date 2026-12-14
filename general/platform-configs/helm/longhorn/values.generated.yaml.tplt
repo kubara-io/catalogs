@@ -26,10 +26,15 @@
 {{- $_ := set $longhornIngressAnnotations "traefik.ingress.kubernetes.io/router.middlewares" "longhorn-redirect-noslash@kubernetescrd,longhorn-strip-prefix@kubernetescrd" }}
 {{- end }}
 {{- $longhornIngressAnnotations = mergeOverwrite $longhornIngressAnnotations (dig "cluster" "services" "longhorn" "networking" "annotations" (dict) .) }}
+{{- $imagePullSecrets := dig "cluster" "config" "imagePullSecrets" "" . }}
+{{- if not (kindIs "slice" $imagePullSecrets) }}{{- $imagePullSecrets = list (dict "name" "image-pull-secret") }}{{- end }}
 
 longhorn:
-  privateRegistry:
-    registrySecret: image-pull-secret
+  {{- with $imagePullSecrets }}
+  global:
+    imagePullSecrets:
+      {{- toYaml . | nindent 6 }}
+  {{- end }}
   metrics:
     serviceMonitor:
       {{- if (eq (index .cluster.services "kube-prometheus-stack" "status") "enabled") }}

@@ -7,6 +7,8 @@
 {{- if ne $networkingType "gateway" }}
 {{- $gateway = dict }}
 {{- end }}
+{{- $imagePullSecrets := dig "cluster" "config" "imagePullSecrets" "" . }}
+{{- if not (kindIs "slice" $imagePullSecrets) }}{{- $imagePullSecrets = list (dict "name" "image-pull-secret") }}{{- end }}
 {{- if and (eq .cluster.terraform.provider "t-cloud-public") (eq (index .cluster.services "external-secrets" "status") "enabled") }}
 namespacedSecretStores:
   {{ .cluster.name }}-{{ .cluster.stage }}:
@@ -128,8 +130,10 @@ external-dns:
             path: clouds.yaml
 {{- end }}
   global:
+    {{- with $imagePullSecrets }}
     imagePullSecrets:
-      - name: image-pull-secret
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
     security:
       allowInsecureImages: true
 {{- if eq .cluster.terraform.provider "stackit" }}

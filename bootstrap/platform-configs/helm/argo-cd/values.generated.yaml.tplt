@@ -23,6 +23,8 @@
 {{- if not $gitRepository -}}
 {{- $gitRepository = dig "cluster" "argocd" "repo" "oci" (dict) . -}}
 {{- end -}}
+{{- $imagePullSecrets := dig "cluster" "config" "imagePullSecrets" "" . }}
+{{- if not (kindIs "slice" $imagePullSecrets) }}{{- $imagePullSecrets = list (dict "name" "image-pull-secret") }}{{- end }}
 
 {{- if (eq .cluster.type "hub") }}
 {{- $clusterSecretsProvider := dig "cluster" "argocd" "clusterSecrets" "provider" "external-secrets" . }}
@@ -30,9 +32,11 @@ clusterSecrets:
   useExternalSecrets: {{ eq $clusterSecretsProvider "external-secrets" }}
 
 bootstrapValues:
+  {{- if eq (len $imagePullSecrets) 1 }}
+  {{- $secretName := (first $imagePullSecrets).name }}
   dockerPullSecrets:
-    image-pull-secret:
-      name: image-pull-secret
+    {{ $secretName | quote }}:
+      name: {{ $secretName | quote }}
       matchNamespaceLabels:
         project-name: "{{ .cluster.name }}"
         stage: "{{ .cluster.stage }}"
@@ -42,6 +46,7 @@ bootstrapValues:
       remoteRef:
         remoteKey: {{ .cluster.name }}/{{ .cluster.stage }}/cluster_secrets/docker_config
         remoteKeyProperty: pull-secret
+  {{- end }}
   projects:
     {{ .cluster.name }}-{{ .cluster.stage }}:
       name: "{{ .cluster.name }}-{{ .cluster.stage }}"
@@ -119,6 +124,11 @@ namespace:
   labels:
     project-name: "{{ .cluster.name }}"
     stage: "{{ .cluster.stage }}"
+{{- with $imagePullSecrets }}
+dexRestarter:
+  imagePullSecrets:
+    {{- toYaml . | nindent 4 }}
+{{- end }}
 inClusterName: {{ .cluster.name }}
 inClusterSecretLabels:
 {{- if (eq .cluster.type "hub") }}
@@ -256,8 +266,10 @@ argo-cd:
   global:
     domain: {{ .cluster.dnsName }}
     revisionHistoryLimit: 5
+    {{- with $imagePullSecrets }}
     imagePullSecrets:
-      - name: image-pull-secret
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
     {{- if (eq $reloaderStatus "enabled") }}
     statefulsetAnnotations:
       reloader.stakater.com/auto: "true"

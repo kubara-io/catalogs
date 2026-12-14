@@ -26,11 +26,15 @@
 {{- $_ := set $kubePromIngressAnnotations "traefik.ingress.kubernetes.io/router.middlewares" "oauth2-proxy-oauth-auth@kubernetescrd" }}
 {{- end }}
 {{- $kubePromIngressAnnotations = mergeOverwrite $kubePromIngressAnnotations (dig "cluster" "services" "kube-prometheus-stack" "networking" "annotations" (dict) .) }}
+{{- $imagePullSecrets := dig "cluster" "config" "imagePullSecrets" "" . }}
+{{- if not (kindIs "slice" $imagePullSecrets) }}{{- $imagePullSecrets = list (dict "name" "image-pull-secret") }}{{- end }}
 
 kube-prometheus-stack:
   global:
+    {{- with $imagePullSecrets }}
     imagePullSecrets:
-      - name: image-pull-secret
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
     imageRegistry: ""
   prometheusOperator:
     serviceMonitor:
@@ -273,9 +277,13 @@ kube-prometheus-stack:
         version: 1
 {{- end }}
 prometheus-blackbox-exporter:
+  {{- with $imagePullSecrets }}
   image:
     pullSecrets:
-      - image-pull-secret
+      {{- range . }}
+      - {{ .name | quote }}
+      {{- end }}
+  {{- end }}
   global:
     imageRegistry: "quay.io"
 

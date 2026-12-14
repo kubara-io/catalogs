@@ -19,6 +19,8 @@
 {{- end }}
 {{- $oauth2ProxyIngressAnnotations := dict "cert-manager.io/cluster-issuer" (dig "cluster" "services" "cert-manager" "config" "clusterIssuer" "name" "letsencrypt-staging" .) }}
 {{- $oauth2ProxyIngressAnnotations = mergeOverwrite $oauth2ProxyIngressAnnotations (dig "cluster" "services" "oauth2-proxy" "networking" "annotations" (dict) .) }}
+{{- $imagePullSecrets := dig "cluster" "config" "imagePullSecrets" "" . }}
+{{- if not (kindIs "slice" $imagePullSecrets) }}{{- $imagePullSecrets = list (dict "name" "image-pull-secret") }}{{- end }}
 
 namespace:
   labels:
@@ -62,8 +64,10 @@ externalSecrets:
 
 
 oauth2-proxy:
+  {{- with $imagePullSecrets }}
   imagePullSecrets:
-    - name: image-pull-secret
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   config:
     existingSecret: oauth2-credentials
     configFile: |-

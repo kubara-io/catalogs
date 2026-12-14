@@ -7,6 +7,8 @@
   (.cluster.ingressClassName | default "traefik")
   .
 }}
+{{- $imagePullSecrets := dig "cluster" "config" "imagePullSecrets" "" . }}
+{{- if not (kindIs "slice" $imagePullSecrets) }}{{- $imagePullSecrets = list (dict "name" "image-pull-secret") }}{{- end }}
 namespace:
   labels:
     project-name: "{{ .cluster.name }}"
@@ -15,6 +17,10 @@ namespace:
     pod-security.kubernetes.io/audit: privileged
     pod-security.kubernetes.io/warn: privileged
 loki:
+  {{- with $imagePullSecrets }}
+  imagePullSecrets:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   deploymentMode: SingleBinary
   singleBinary:
     replicas: 1
@@ -32,8 +38,6 @@ loki:
       labels:
         monitoring.instance: {{ .cluster.name }}-{{ .cluster.stage }}
   loki:
-    imagePullSecrets:
-      - name: image-pull-secret
     auth_enabled: false
     useTestSchema: false
     storage:
@@ -89,9 +93,11 @@ loki:
   bloomGateway:
     replicas: 0
 alloy:
+  {{- with $imagePullSecrets }}
   image:
     pullSecrets:
-      - name: image-pull-secret
+      {{- toYaml . | nindent 6 }}
+  {{- end }}
   serviceMonitor:
     {{- if (eq (index .cluster.services "kube-prometheus-stack" "status") "enabled") }}
     enabled: true
