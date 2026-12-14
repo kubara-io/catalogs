@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-11
+### Changed
+- Migrated `loki` chart dependency from `https://grafana.github.io/helm-charts` to `oci://ghcr.io/grafana-community/helm-charts` (`loki 7.7.0 → 22.0.1`, includes security fix for GHSA-jmcf-mrh6-hp33)
+- Updated `deploymentMode` from `SingleBinary` to `Monolithic` in `values.generated.yaml.tplt`
+
+### Removed
+- Removed deprecated/removed `minio` and `bloomCompactor` keys from `values.generated.yaml.tplt` for compatibility with strict `values.schema.json` validation
+
 ## [1.16.1] - 2026-12-10
 ### Changed
 - Updated chart dependency version: alloy 1.16.0 → 1.16.1
