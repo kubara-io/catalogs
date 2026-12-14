@@ -1,4 +1,5 @@
 {{- $bv := .Values.bootstrapValues | default dict }}
+{{- if not $bv.selfManaged }}
 {{- $ksOpts := $bv.kustomization | default dict }}
 {{- $interval := default "2m" $ksOpts.interval }}
 {{- $configsPath := default "platform-configs" ($bv.platformConfigs).path }}
@@ -25,4 +26,5 @@ spec:
     name: {{ $sourceName }}
     namespace: {{ $.Release.Namespace }}
 ---
+{{- end }}
 {{- end }}

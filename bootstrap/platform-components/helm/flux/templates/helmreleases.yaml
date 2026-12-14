@@ -1,4 +1,5 @@
 {{- $bv := .Values.bootstrapValues | default dict }}
+{{- if not $bv.selfManaged }}
 {{- $hrOpts := $bv.helmRelease | default dict }}
 {{- $interval := default "5m" $hrOpts.interval }}
 {{- $componentsPath := default "platform-components/helm" ($bv.platformComponents).path }}
@@ -65,5 +66,6 @@ spec:
       optional: true
     {{- end }}
 ---
+{{- end }}
 {{- end }}
 {{- end }}

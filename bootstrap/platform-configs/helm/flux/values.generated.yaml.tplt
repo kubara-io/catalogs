@@ -11,17 +11,20 @@
 {{- end -}}
 
 {{- if (eq .cluster.type "hub") }}
+{{- $selfManaged := eq (dig "gitops" "selfManaged" "enabled" .) "enabled" }}
 {{- $clusterSecretsProvider := dig "gitops" "clusterSecrets" "provider" "auto-rotator" . }}
 {{- $hubExtraValues := dig "cluster" "extraValuesFiles" (dict) . }}
 clusterSecrets:
   useExternalSecrets: {{ eq $clusterSecretsProvider "external-secrets" }}
 
 bootstrapValues:
+  selfManaged: {{ $selfManaged }}
+  clusterName: {{ .cluster.name | quote }}
   gitRepository:
     interval: 1m
     secretRef: git-repo-auth
   kustomization:
-    interval: 2m
+    interval: 1m
   helmRelease:
     interval: 5m
   platformComponents:
@@ -32,6 +35,7 @@ bootstrapValues:
     repoURL: "{{ $gitRepository.configs.url }}"
     path: "{{ $gitRepository.configs.path | default "platform-configs" }}"
     targetRevision: "{{ $gitRepository.configs.targetRevision | default "main" }}"
+{{- if not $selfManaged }}
 {{- if and .spokes (eq $clusterSecretsProvider "external-secrets") }}
   spokeExternalSecrets:
 {{- range $spoke := .spokes }}
@@ -109,6 +113,7 @@ bootstrapValues:
           extraValuesFiles:
 {{- range $extraFile := . }}
             - {{ $extraFile }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

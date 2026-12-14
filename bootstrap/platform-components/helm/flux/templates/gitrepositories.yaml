@@ -4,23 +4,6 @@
 {{- $secretRef := default "" $gitOpts.secretRef }}
 {{- $components := $bv.platformComponents | default dict }}
 {{- $configs := $bv.platformConfigs | default dict }}
-{{- if $components.repoURL }}
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: GitRepository
-metadata:
-  name: platform-components
-  namespace: {{ $.Release.Namespace }}
-spec:
-  interval: {{ $interval }}
-  url: {{ $components.repoURL | quote }}
-  ref:
-    branch: {{ default "main" $components.targetRevision | quote }}
-  {{- if $secretRef }}
-  secretRef:
-    name: {{ $secretRef | quote }}
-  {{- end }}
----
-{{- end }}
 {{- if $configs.repoURL }}
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
@@ -32,6 +15,24 @@ spec:
   url: {{ $configs.repoURL | quote }}
   ref:
     branch: {{ default "main" $configs.targetRevision | quote }}
+  {{- if $secretRef }}
+  secretRef:
+    name: {{ $secretRef | quote }}
+  {{- end }}
+---
+{{- end }}
+{{- if not $bv.selfManaged }}
+{{- if $components.repoURL }}
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform-components
+  namespace: {{ $.Release.Namespace }}
+spec:
+  interval: {{ $interval }}
+  url: {{ $components.repoURL | quote }}
+  ref:
+    branch: {{ default "main" $components.targetRevision | quote }}
   {{- if $secretRef }}
   secretRef:
     name: {{ $secretRef | quote }}
@@ -73,6 +74,7 @@ spec:
     name: {{ $secretRef | quote }}
   {{- end }}
 ---
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

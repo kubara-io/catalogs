@@ -1,0 +1,48 @@
+{{- if and (eq .cluster.type "hub") (eq (dig "gitops" "engine" "argocd" .) "flux") (eq (dig "gitops" "selfManaged" "enabled" .) "enabled") -}}
+{{- $gitRepository := dig "gitops" "repo" "git" (dict) . -}}
+{{- if not $gitRepository -}}
+{{- $gitRepository = dig "gitops" "repo" "https" (dict) . -}}
+{{- end -}}
+{{- if not $gitRepository -}}
+{{- $gitRepository = dig "gitops" "repo" "oci" (dict) . -}}
+{{- end -}}
+{{- $configsPath := ($gitRepository.configs.path | default "platform-configs") -}}
+# AUTO-GENERATED; DO NOT MODIFY;
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: {{ .cluster.name }}-values
+  namespace: flux-system
+spec:
+  interval: 2m
+  path: "./{{ $configsPath }}/{{ .cluster.name }}/helm"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: platform-configs
+    namespace: flux-system
+{{- range $spoke := .spokes }}
+{{- $sourceName := "platform-configs" }}
+{{- if and $spoke.gitopsOverrides $spoke.gitopsOverrides.targetRevision }}
+{{- $sourceName = printf "platform-configs-%s" $spoke.name }}
+{{- end }}
+{{- $spokePath := printf "./%s/%s/helm" $configsPath $spoke.name }}
+{{- if and $spoke.gitopsOverrides $spoke.gitopsOverrides.path }}
+{{- $spokePath = printf "./%s/helm" (trimPrefix "./" (trimSuffix "/" $spoke.gitopsOverrides.path)) }}
+{{- end }}
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: {{ $spoke.name }}-values
+  namespace: flux-system
+spec:
+  interval: 2m
+  path: {{ $spokePath | quote }}
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: {{ $sourceName }}
+    namespace: flux-system
+{{- end }}
+{{- end -}}
