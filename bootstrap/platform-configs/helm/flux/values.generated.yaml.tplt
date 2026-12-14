@@ -20,6 +20,18 @@ clusterSecrets:
 bootstrapValues:
   selfManaged: {{ $selfManaged }}
   clusterName: {{ .cluster.name | quote }}
+  dockerPullSecrets:
+    image-pull-secret:
+      name: image-pull-secret
+      matchNamespaceLabels:
+        project-name: "{{ .cluster.name }}"
+        stage: "{{ .cluster.stage }}"
+      secretStoreRef:
+        kind: ClusterSecretStore
+        name: "{{ .cluster.name }}-{{ .cluster.stage }}"
+      remoteRef:
+        remoteKey: {{ .cluster.name }}/{{ .cluster.stage }}/cluster_secrets/docker_config
+        remoteKeyProperty: pull-secret
   gitRepository:
     interval: 1m
     secretRef: git-repo-auth
