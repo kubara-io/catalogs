@@ -75,8 +75,11 @@ This is a fixed assumption and needs to be followed for spoke cluster onboarding
         remoteKey: {{ $.cluster.name }}/{{ $.cluster.stage }}/argocd/{{ .name }}-{{ .stage }}
         remoteKeyProperty: kubeconfig
       additionalLabels:
+        gateway-api-crds: "{{ if eq (dig "networking" "type" "ingress" .) "gateway" }}enabled{{ else }}disabled{{ end }}"
 {{- range $svcName, $svc := .services }}
+{{- if ne $svcName "gateway-api-crds" }}
         {{ $svcName }}: "{{ index $svc "status" | default "disabled" }}"
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}
@@ -99,12 +102,27 @@ This is a fixed assumption and needs to be followed for spoke cluster onboarding
           path: argo-cd
           namespace: argocd
 {{- end }}
+{{- if eq $clusterSecretsProvider "auto-rotator" }}
         cluster-credential-rotator:
           name: cluster-credential-rotator
           path: cluster-credential-rotator
           namespace: kubara-system
+{{- end }}
+{{/* ApplicationSets live on the hub, so gateway-api-crds must be registered if the hub or any spoke uses gateway networking. */}}
+{{- $hasGateway := eq $networkingType "gateway" }}
+{{- range .spokes }}
+  {{- if eq (dig "networking" "type" "ingress" .) "gateway" }}
+    {{- $hasGateway = true }}
+  {{- end }}
+{{- end }}
+{{- if $hasGateway }}
+        gateway-api-crds:
+          name: gateway-api-crds
+          path: gateway-api-crds
+          namespace: kube-system
+{{- end }}
 {{- range $serviceName := keys .cluster.services | sortAlpha }}
-{{- if ne $serviceName "cluster-credential-rotator" }}
+{{- if and (ne $serviceName "cluster-credential-rotator") (ne $serviceName "gateway-api-crds") }}
         {{ $serviceName }}:
           name: {{ $serviceName }}
           path: {{ dig "catalog" "services" $serviceName "chartPath" $serviceName $ }}
@@ -124,9 +142,12 @@ inClusterSecretLabels:
 {{- if (eq .cluster.type "hub") }}
 ## Hub labels
   argocd: "{{ .cluster.argocd.selfManaged | default "disabled" }}"
-  cluster-credential-rotator: "enabled"
+  cluster-credential-rotator: "{{ if eq $clusterSecretsProvider "auto-rotator" }}enabled{{ else }}disabled{{ end }}"
+  gateway-api-crds: "{{ if eq $networkingType "gateway" }}enabled{{ else }}disabled{{ end }}"
 {{- range $serviceName := keys .cluster.services | sortAlpha }}
+{{- if and (ne $serviceName "cluster-credential-rotator") (ne $serviceName "gateway-api-crds") }}
   {{ $serviceName }}: "{{ index $.cluster.services $serviceName "status" | default "disabled" }}"
+{{- end }}
 {{- end }}
 {{- end }}
 
