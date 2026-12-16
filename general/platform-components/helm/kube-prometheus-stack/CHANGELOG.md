@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.2.0] - 2026-12-16
+### Changed
+- Updated chart dependency version: kube-prometheus-stack 96.2.2 → 96.3.0
+
 ## [12.1.2] - 2026-12-15
 ### Changed
 - Updated chart dependency version: kube-prometheus-stack 96.2.1 → 96.2.2
