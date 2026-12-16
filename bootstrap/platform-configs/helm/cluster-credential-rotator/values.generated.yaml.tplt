@@ -3,7 +3,7 @@
 # To customize values, you can add additional files named values-*.yaml to this directory.
 
 {{- if (eq .cluster.type "hub") }}
-{{- $clusterSecretsProvider := dig "cluster" "argocd" "clusterSecrets" "provider" "auto-rotator" . }}
+{{- $clusterSecretsProvider := dig "cluster" "argocd" "clusterSecrets" "provider" "external-secrets" . }}
 namespace:
   labels:
     project-name: "{{ .cluster.name }}"
@@ -14,8 +14,11 @@ clusters:
 {{- range .spokes }}
   - name: {{ .name }}
     labels:
+      gateway-api-crds: "{{ if eq (dig "networking" "type" "ingress" .) "gateway" }}enabled{{ else }}disabled{{ end }}"
 {{- range $svcName, $svc := .services }}
+{{- if ne $svcName "gateway-api-crds" }}
       {{ $svcName }}: "{{ index $svc "status" | default "disabled" }}"
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}
