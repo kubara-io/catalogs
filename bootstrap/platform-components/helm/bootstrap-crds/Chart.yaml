@@ -7,7 +7,7 @@ version: 1.1.0
 dependencies:
   # Certificate CRDs
   - name: cert-manager
-    version: v1.21.3
+    version: v1.22.0
     repository: https://charts.jetstack.io
   # Observability CRDs
   - name: kube-prometheus-stack
