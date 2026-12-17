@@ -16,6 +16,8 @@
 {{- if and $gateway (eq (get $gateway "sectionName") "web") }}
 {{- fail "networking.gateway.sectionName must identify the HTTPS listener, not web" }}
 {{- end }}
+{{- $imagePullSecrets := dig "cluster" "config" "imagePullSecrets" "" . }}
+{{- if not (kindIs "slice" $imagePullSecrets) }}{{- $imagePullSecrets = list (dict "name" "image-pull-secret") }}{{- end }}
 traefik:
   ports:
     web:
@@ -57,9 +59,11 @@ traefik:
       defaultCertificate:
         secretName: traefik-gateway-tls
   {{- end }}
+  {{- with $imagePullSecrets }}
   deployment:
     imagePullSecrets:
-      - name: image-pull-secret
+      {{- toYaml . | nindent 6 }}
+  {{- end }}
   api:
     dashboard: true
     {{- if $oauth2ProxyEnabled }}

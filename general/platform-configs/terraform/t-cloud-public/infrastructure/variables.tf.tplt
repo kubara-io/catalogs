@@ -1,3 +1,5 @@
+{{- $imagePullSecrets := dig "cluster" "config" "imagePullSecrets" "" . -}}
+{{- if not (kindIs "slice" $imagePullSecrets) -}}{{- $imagePullSecrets = list (dict "name" "image-pull-secret") -}}{{- end -}}
 ### T Cloud Public access
 variable "t_cloud_public_region" {
   description = "T Cloud Public region for the project."
@@ -500,7 +502,7 @@ variable "openbao_replicas" {
 variable "openbao_image_pull_secrets" {
   description = "Image pull secrets for OpenBao pods."
   type        = list(string)
-  default     = ["image-pull-secret"]
+  default     = [{{- range $i, $s := $imagePullSecrets }}{{ if $i }}, {{ end }}{{ $s.name | quote }}{{- end }}]
 }
 
 variable "openbao_injector_enabled" {

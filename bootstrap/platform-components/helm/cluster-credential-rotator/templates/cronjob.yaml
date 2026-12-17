@@ -31,6 +31,10 @@ spec:
           restartPolicy: Never
           serviceAccountName: {{ $serviceAccountName }}
           automountServiceAccountToken: true
+          {{- with .Values.imagePullSecrets }}
+          imagePullSecrets:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           {{- with .Values.podSecurityContext }}
           securityContext:
             {{- toYaml . | nindent 12 }}
