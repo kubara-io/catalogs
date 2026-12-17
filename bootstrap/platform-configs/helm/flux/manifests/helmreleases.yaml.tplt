@@ -9,6 +9,9 @@
 {{- $componentsPath := ($gitRepository.components.path | default "platform-components/helm") -}}
 {{- $hubExtraValues := dig "cluster" "extraValuesFiles" (dict) . -}}
 {{- $hubCertManagerEnabled := eq (dig "cluster" "services" "cert-manager" "status" "disabled" .) "enabled" -}}
+{{- $hubExternalSecretsEnabled := eq (dig "cluster" "services" "external-secrets" "status" "disabled" .) "enabled" -}}
+{{- $hubTraefikEnabled := eq (dig "cluster" "services" "traefik" "status" "disabled" .) "enabled" -}}
+{{- $hubKyvernoEnabled := eq (dig "cluster" "services" "kyverno" "status" "disabled" .) "enabled" -}}
 # AUTO-GENERATED; DO NOT MODIFY;
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -31,7 +34,7 @@ spec:
         name: platform-components
         namespace: flux-system
   install:
-    createNamespace: false
+    createNamespace: true
     crds: CreateReplace
     remediation:
       retries: 3
@@ -66,9 +69,24 @@ spec:
   releaseName: {{ $serviceName }}
   storageNamespace: flux-system
   targetNamespace: {{ $serviceName }}
-{{- if and $hubCertManagerEnabled (eq $serviceName "kube-prometheus-stack") }}
+{{- $hubDeps := list -}}
+{{- if eq $serviceName "kube-prometheus-stack" -}}
+  {{- if $hubCertManagerEnabled }}{{ $hubDeps = append $hubDeps "cert-manager" }}{{ end -}}
+  {{- if $hubExternalSecretsEnabled }}{{ $hubDeps = append $hubDeps "external-secrets" }}{{ end -}}
+{{- else if eq $serviceName "oauth2-proxy" -}}
+  {{- if $hubExternalSecretsEnabled }}{{ $hubDeps = append $hubDeps "external-secrets" }}{{ end -}}
+  {{- if $hubTraefikEnabled }}{{ $hubDeps = append $hubDeps "traefik" }}{{ end -}}
+{{- else if eq $serviceName "kyverno-policies" -}}
+  {{- if $hubKyvernoEnabled }}{{ $hubDeps = append $hubDeps "kyverno" }}{{ end -}}
+{{- else if eq $serviceName "kyverno-policy-reporter" -}}
+  {{- if $hubKyvernoEnabled }}{{ $hubDeps = append $hubDeps "kyverno" }}{{ end -}}
+  {{- if $hubTraefikEnabled }}{{ $hubDeps = append $hubDeps "traefik" }}{{ end -}}
+{{- end -}}
+{{- if $hubDeps }}
   dependsOn:
-    - name: {{ $.cluster.name }}-cert-manager
+{{- range $dep := $hubDeps }}
+    - name: {{ $.cluster.name }}-{{ $dep }}
+{{- end }}
 {{- end }}
   chart:
     spec:
@@ -79,7 +97,7 @@ spec:
         name: platform-components
         namespace: flux-system
   install:
-    createNamespace: false
+    createNamespace: true
     crds: CreateReplace
     remediation:
       retries: 3
@@ -105,6 +123,9 @@ spec:
 {{- range $spoke := .spokes }}
 {{- $spokeExtraValues := dig "extraValuesFiles" (dict) $spoke }}
 {{- $spokeCertManagerEnabled := eq (dig "services" "cert-manager" "status" "disabled" $spoke) "enabled" }}
+{{- $spokeExternalSecretsEnabled := eq (dig "services" "external-secrets" "status" "disabled" $spoke) "enabled" }}
+{{- $spokeTraefikEnabled := eq (dig "services" "traefik" "status" "disabled" $spoke) "enabled" }}
+{{- $spokeKyvernoEnabled := eq (dig "services" "kyverno" "status" "disabled" $spoke) "enabled" }}
 {{- $sourceName := "platform-components" }}
 {{- if and $spoke.gitopsOverrides $spoke.gitopsOverrides.targetRevision }}
 {{- $sourceName = printf "platform-components-%s" $spoke.name }}
@@ -123,9 +144,24 @@ spec:
   releaseName: {{ $serviceName }}
   storageNamespace: default
   targetNamespace: {{ $serviceName }}
-{{- if and $spokeCertManagerEnabled (eq $serviceName "kube-prometheus-stack") }}
+{{- $spokeDeps := list -}}
+{{- if eq $serviceName "kube-prometheus-stack" -}}
+  {{- if $spokeCertManagerEnabled }}{{ $spokeDeps = append $spokeDeps "cert-manager" }}{{ end -}}
+  {{- if $spokeExternalSecretsEnabled }}{{ $spokeDeps = append $spokeDeps "external-secrets" }}{{ end -}}
+{{- else if eq $serviceName "oauth2-proxy" -}}
+  {{- if $spokeExternalSecretsEnabled }}{{ $spokeDeps = append $spokeDeps "external-secrets" }}{{ end -}}
+  {{- if $spokeTraefikEnabled }}{{ $spokeDeps = append $spokeDeps "traefik" }}{{ end -}}
+{{- else if eq $serviceName "kyverno-policies" -}}
+  {{- if $spokeKyvernoEnabled }}{{ $spokeDeps = append $spokeDeps "kyverno" }}{{ end -}}
+{{- else if eq $serviceName "kyverno-policy-reporter" -}}
+  {{- if $spokeKyvernoEnabled }}{{ $spokeDeps = append $spokeDeps "kyverno" }}{{ end -}}
+  {{- if $spokeTraefikEnabled }}{{ $spokeDeps = append $spokeDeps "traefik" }}{{ end -}}
+{{- end -}}
+{{- if $spokeDeps }}
   dependsOn:
-    - name: {{ $spoke.name }}-cert-manager
+{{- range $dep := $spokeDeps }}
+    - name: {{ $spoke.name }}-{{ $dep }}
+{{- end }}
 {{- end }}
   kubeConfig:
     secretRef:
@@ -139,7 +175,7 @@ spec:
         name: {{ $sourceName }}
         namespace: flux-system
   install:
-    createNamespace: false
+    createNamespace: true
     crds: CreateReplace
     remediation:
       retries: 3
