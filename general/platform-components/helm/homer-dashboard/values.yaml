@@ -4,7 +4,7 @@ ingress:
   path: /
   annotations: {}
 image:
-  tag: v26.12.1
+  tag: v26.12.2
   repository: b4bz/homer
   pullPolicy: IfNotPresent
 container:
