@@ -9,6 +9,17 @@
 {{- if not $gitRepository -}}
 {{- $gitRepository = dig "gitops" "repo" "oci" (dict) . -}}
 {{- end -}}
+{{- if not $gitRepository -}}
+{{- $gitRepository = dig "cluster" "argocd" "repo" "git" (dict) . -}}
+{{- end -}}
+{{- if not $gitRepository -}}
+{{- $gitRepository = dig "cluster" "argocd" "repo" "https" (dict) . -}}
+{{- end -}}
+{{- if not $gitRepository -}}
+{{- $gitRepository = dig "cluster" "argocd" "repo" "oci" (dict) . -}}
+{{- end -}}
+{{- $componentsRepo := dig "components" (dict) $gitRepository -}}
+{{- $configsRepo := dig "configs" (dict) $gitRepository -}}
 
 {{- if (eq .cluster.type "hub") }}
 {{- $selfManaged := eq (dig "gitops" "selfManaged" "enabled" .) "enabled" }}
@@ -40,13 +51,13 @@ bootstrapValues:
   helmRelease:
     interval: 5m
   platformComponents:
-    repoURL: "{{ $gitRepository.components.url }}"
-    path: "{{ $gitRepository.components.path | default "platform-components/helm" }}"
-    targetRevision: "{{ $gitRepository.components.targetRevision | default "main" }}"
+    repoURL: "{{ dig "url" "" $componentsRepo }}"
+    path: "{{ dig "path" "platform-components/helm" $componentsRepo }}"
+    targetRevision: "{{ dig "targetRevision" "main" $componentsRepo }}"
   platformConfigs:
-    repoURL: "{{ $gitRepository.configs.url }}"
-    path: "{{ $gitRepository.configs.path | default "platform-configs" }}"
-    targetRevision: "{{ $gitRepository.configs.targetRevision | default "main" }}"
+    repoURL: "{{ dig "url" "" $configsRepo }}"
+    path: "{{ dig "path" "platform-configs" $configsRepo }}"
+    targetRevision: "{{ dig "targetRevision" "main" $configsRepo }}"
 {{- if not $selfManaged }}
 {{- if and .spokes (eq $clusterSecretsProvider "external-secrets") }}
   spokeExternalSecrets:
@@ -73,7 +84,10 @@ bootstrapValues:
             - {{ $extraFile }}
 {{- end }}
 {{- end }}
-{{- $certManagerEnabled := eq (dig "cluster" "services" "cert-manager" "status" "disabled" .) "enabled" }}
+{{- $hubCertManagerEnabled := eq (dig "cluster" "services" "cert-manager" "status" "disabled" .) "enabled" }}
+{{- $hubExternalSecretsEnabled := eq (dig "cluster" "services" "external-secrets" "status" "disabled" .) "enabled" }}
+{{- $hubTraefikEnabled := eq (dig "cluster" "services" "traefik" "status" "disabled" .) "enabled" }}
+{{- $hubKyvernoEnabled := eq (dig "cluster" "services" "kyverno" "status" "disabled" .) "enabled" }}
 {{- range $serviceName := keys .cluster.services | sortAlpha }}
 {{- if and (ne $serviceName "cluster-credential-rotator") (eq (index $.cluster.services $serviceName "status" | default "disabled") "enabled") }}
 {{- $chartPath := dig "catalog" "services" $serviceName "chartPath" $serviceName $ }}
@@ -82,9 +96,24 @@ bootstrapValues:
 {{- if eq $serviceName "longhorn" }}
           namespace: longhorn
 {{- end }}
-{{- if and $certManagerEnabled (eq $serviceName "kube-prometheus-stack") }}
+{{- $hubDeps := list -}}
+{{- if eq $serviceName "kube-prometheus-stack" -}}
+  {{- if $hubCertManagerEnabled }}{{ $hubDeps = append $hubDeps "cert-manager" }}{{ end -}}
+  {{- if $hubExternalSecretsEnabled }}{{ $hubDeps = append $hubDeps "external-secrets" }}{{ end -}}
+{{- else if eq $serviceName "oauth2-proxy" -}}
+  {{- if $hubExternalSecretsEnabled }}{{ $hubDeps = append $hubDeps "external-secrets" }}{{ end -}}
+  {{- if $hubTraefikEnabled }}{{ $hubDeps = append $hubDeps "traefik" }}{{ end -}}
+{{- else if eq $serviceName "kyverno-policies" -}}
+  {{- if $hubKyvernoEnabled }}{{ $hubDeps = append $hubDeps "kyverno" }}{{ end -}}
+{{- else if eq $serviceName "kyverno-policy-reporter" -}}
+  {{- if $hubKyvernoEnabled }}{{ $hubDeps = append $hubDeps "kyverno" }}{{ end -}}
+  {{- if $hubTraefikEnabled }}{{ $hubDeps = append $hubDeps "traefik" }}{{ end -}}
+{{- end -}}
+{{- if $hubDeps }}
           dependsOn:
-            - cert-manager
+{{- range $dep := $hubDeps }}
+            - {{ $dep }}
+{{- end }}
 {{- end }}
 {{- with (index $hubExtraValues $chartPath) }}
           extraValuesFiles:
@@ -97,6 +126,9 @@ bootstrapValues:
 {{- range $spoke := .spokes }}
 {{- $spokeExtraValues := dig "extraValuesFiles" (dict) $spoke }}
 {{- $spokeCertManagerEnabled := eq (dig "services" "cert-manager" "status" "disabled" $spoke) "enabled" }}
+{{- $spokeExternalSecretsEnabled := eq (dig "services" "external-secrets" "status" "disabled" $spoke) "enabled" }}
+{{- $spokeTraefikEnabled := eq (dig "services" "traefik" "status" "disabled" $spoke) "enabled" }}
+{{- $spokeKyvernoEnabled := eq (dig "services" "kyverno" "status" "disabled" $spoke) "enabled" }}
     - name: {{ $spoke.name }}
       type: spoke
 {{- with $spoke.gitopsOverrides }}
@@ -117,9 +149,24 @@ bootstrapValues:
 {{- if eq $serviceName "longhorn" }}
           namespace: longhorn
 {{- end }}
-{{- if and $spokeCertManagerEnabled (eq $serviceName "kube-prometheus-stack") }}
+{{- $spokeDeps := list -}}
+{{- if eq $serviceName "kube-prometheus-stack" -}}
+  {{- if $spokeCertManagerEnabled }}{{ $spokeDeps = append $spokeDeps "cert-manager" }}{{ end -}}
+  {{- if $spokeExternalSecretsEnabled }}{{ $spokeDeps = append $spokeDeps "external-secrets" }}{{ end -}}
+{{- else if eq $serviceName "oauth2-proxy" -}}
+  {{- if $spokeExternalSecretsEnabled }}{{ $spokeDeps = append $spokeDeps "external-secrets" }}{{ end -}}
+  {{- if $spokeTraefikEnabled }}{{ $spokeDeps = append $spokeDeps "traefik" }}{{ end -}}
+{{- else if eq $serviceName "kyverno-policies" -}}
+  {{- if $spokeKyvernoEnabled }}{{ $spokeDeps = append $spokeDeps "kyverno" }}{{ end -}}
+{{- else if eq $serviceName "kyverno-policy-reporter" -}}
+  {{- if $spokeKyvernoEnabled }}{{ $spokeDeps = append $spokeDeps "kyverno" }}{{ end -}}
+  {{- if $spokeTraefikEnabled }}{{ $spokeDeps = append $spokeDeps "traefik" }}{{ end -}}
+{{- end -}}
+{{- if $spokeDeps }}
           dependsOn:
-            - cert-manager
+{{- range $dep := $spokeDeps }}
+            - {{ $dep }}
+{{- end }}
 {{- end }}
 {{- with (index $spokeExtraValues $chartPath) }}
           extraValuesFiles:
