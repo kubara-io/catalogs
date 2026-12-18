@@ -2,7 +2,6 @@
 namespace: {}
 rbac:
   create: true
-
 headlamp:
   clusterRoleBinding:
     create: false

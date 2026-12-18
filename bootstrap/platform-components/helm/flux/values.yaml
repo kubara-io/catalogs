@@ -13,7 +13,6 @@ flux2:
     create: false
   imageReflectionController:
     create: false
-
 bootstrapValues:
   selfManaged: true
   clusterName: ""
