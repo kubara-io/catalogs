@@ -1,0 +1,26 @@
+---
+namespace: {}
+rbac:
+  create: true
+headlamp:
+  clusterRoleBinding:
+    create: false
+  serviceAccount:
+    create: true
+    name: headlamp
+  config:
+    inCluster: true
+    pluginsDir: /build/plugins
+    extraArgs:
+      - -enable-helm
+      - -watch-plugins-changes
+  pluginsManager:
+    enabled: false
+  resources:
+    requests:
+      cpu: 20m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+  ingress:
+    enabled: false

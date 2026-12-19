@@ -125,11 +125,29 @@ dashboardConfig:
   services:
     - name: "Tools"
       items:
+        {{- $headlampStatus := dig "cluster" "services" "headlamp" "status" "disabled" . }}
+        {{- if eq (dig "gitops" "engine" "argocd" .) "flux" }}
+        {{- if eq $headlampStatus "enabled" }}
+        - name: "flux"
+          logo: "/assets/icons/kubara_icon.png"
+          url: "https://flux.{{ .cluster.dnsName }}"
+          subtitle: "Flux GitOps Dashboard (Headlamp)"
+          target: "_blank"
+        {{- end }}
+        {{- else }}
         - name: "argocd"
           logo: "/assets/tools/argocd.png"
           url: "/argocd/"
           subtitle: "GitOps Deployment Dashboard"
           target: "_blank"
+        {{- if eq $headlampStatus "enabled" }}
+        - name: "headlamp"
+          logo: "/assets/icons/kubara_icon.png"
+          url: "https://headlamp.{{ .cluster.dnsName }}"
+          subtitle: "Kubernetes Dashboard (Headlamp)"
+          target: "_blank"
+        {{- end }}
+        {{- end }}
         {{- if (eq $kubePrometheusStatus "enabled") }}
         - name: "grafana"
           logo: "/assets/tools/grafana.png"

@@ -1,0 +1,52 @@
+{{- if and (eq .cluster.type "hub") (eq (dig "gitops" "engine" "argocd" .) "flux") (eq (dig "gitops" "selfManaged" "enabled" .) "enabled") -}}
+{{- $gitRepository := dig "gitops" "repo" "git" (dict) . -}}
+{{- if not $gitRepository -}}
+{{- $gitRepository = dig "gitops" "repo" "https" (dict) . -}}
+{{- end -}}
+{{- if not $gitRepository -}}
+{{- $gitRepository = dig "gitops" "repo" "oci" (dict) . -}}
+{{- end -}}
+# AUTO-GENERATED; DO NOT MODIFY;
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform-components
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: {{ $gitRepository.components.url | quote }}
+  ref:
+    branch: {{ ($gitRepository.components.targetRevision | default "main") | quote }}
+  secretRef:
+    name: git-repo-auth
+{{- range $spoke := .spokes }}
+{{- if and $spoke.gitopsOverrides $spoke.gitopsOverrides.targetRevision }}
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform-components-{{ $spoke.name }}
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: {{ $gitRepository.components.url | quote }}
+  ref:
+    branch: {{ $spoke.gitopsOverrides.targetRevision | quote }}
+  secretRef:
+    name: git-repo-auth
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform-configs-{{ $spoke.name }}
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: {{ $gitRepository.configs.url | quote }}
+  ref:
+    branch: {{ $spoke.gitopsOverrides.targetRevision | quote }}
+  secretRef:
+    name: git-repo-auth
+{{- end }}
+{{- end }}
+{{- end -}}
