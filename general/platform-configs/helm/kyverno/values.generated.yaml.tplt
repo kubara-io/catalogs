@@ -36,13 +36,22 @@ kyverno:
       additionalLabels:
         monitoring.instance: "{{ .cluster.name }}-{{ .cluster.stage }}"
   reportsController:
-    {{- if (eq (index .cluster.services "traefik" "status") "enabled") }}
+    {{- $traefikEnabled := eq (index .cluster.services "traefik" "status") "enabled" }}
+    {{- $certManagerEnabled := eq (index .cluster.services "cert-manager" "status") "enabled" }}
+    {{- if or $traefikEnabled $certManagerEnabled }}
     rbac:
       clusterRole:
         extraResources:
+          {{- if $traefikEnabled }}
           - apiGroups: [traefik.io]
             resources: [tlsoptions]
             verbs: [get, list, watch]
+          {{- end }}
+          {{- if $certManagerEnabled }}
+          - apiGroups: [cert-manager.io]
+            resources: [certificates]
+            verbs: [get, list, watch]
+          {{- end }}
     {{- end }}
     serviceMonitor:
       {{- if (eq (index .cluster.services "kube-prometheus-stack" "status") "enabled") }}
