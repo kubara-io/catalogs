@@ -1,0 +1,30 @@
+{{- $bv := .Values.bootstrapValues | default dict }}
+{{- if not $bv.selfManaged }}
+{{- $ksOpts := $bv.kustomization | default dict }}
+{{- $interval := default "2m" $ksOpts.interval }}
+{{- $configsPath := default "platform-configs" ($bv.platformConfigs).path }}
+{{- range $cluster := $bv.clusters }}
+{{- $sourceName := "platform-configs" }}
+{{- if and $cluster.gitopsOverrides $cluster.gitopsOverrides.targetRevision }}
+{{- $sourceName = printf "platform-configs-%s" $cluster.name }}
+{{- end }}
+{{- $clusterPath := printf "./%s/%s/helm" $configsPath $cluster.name }}
+{{- if and $cluster.gitopsOverrides $cluster.gitopsOverrides.path }}
+{{- $clusterPath = printf "./%s/helm" (trimPrefix "./" (trimSuffix "/" $cluster.gitopsOverrides.path)) }}
+{{- end }}
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: {{ $cluster.name }}-values
+  namespace: {{ $.Release.Namespace }}
+spec:
+  interval: {{ $interval }}
+  path: {{ $clusterPath | quote }}
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: {{ $sourceName }}
+    namespace: {{ $.Release.Namespace }}
+---
+{{- end }}
+{{- end }}

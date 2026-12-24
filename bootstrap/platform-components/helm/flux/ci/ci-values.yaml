@@ -1,0 +1,12 @@
+---
+bootstrapValues:
+  selfManaged: true
+  clusterName: ci-hub
+  platformComponents:
+    repoURL: https://github.com/kubara-io/kubara.git
+    path: platform-components/helm
+    targetRevision: main
+  platformConfigs:
+    repoURL: https://github.com/kubara-io/kubara.git
+    path: platform-configs
+    targetRevision: main

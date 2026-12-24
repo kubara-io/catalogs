@@ -1,0 +1,34 @@
+---
+flux2:
+  installCRDs: true
+  helmController:
+    create: true
+  kustomizeController:
+    create: true
+  sourceController:
+    create: true
+  notificationController:
+    create: true
+  imageAutomationController:
+    create: false
+  imageReflectionController:
+    create: false
+bootstrapValues:
+  selfManaged: true
+  clusterName: ""
+  gitRepository:
+    interval: 1m
+    secretRef: git-repo-auth
+  kustomization:
+    interval: 2m
+  helmRelease:
+    interval: 5m
+  platformComponents:
+    repoURL: ""
+    path: "platform-components/helm"
+    targetRevision: "main"
+  platformConfigs:
+    repoURL: ""
+    path: "platform-configs"
+    targetRevision: "main"
+  clusters: []

@@ -1,0 +1,80 @@
+{{- $bv := .Values.bootstrapValues | default dict }}
+{{- $gitOpts := $bv.gitRepository | default dict }}
+{{- $interval := default "1m" $gitOpts.interval }}
+{{- $secretRef := default "" $gitOpts.secretRef }}
+{{- $components := $bv.platformComponents | default dict }}
+{{- $configs := $bv.platformConfigs | default dict }}
+{{- if $configs.repoURL }}
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform-configs
+  namespace: {{ $.Release.Namespace }}
+spec:
+  interval: {{ $interval }}
+  url: {{ $configs.repoURL | quote }}
+  ref:
+    branch: {{ default "main" $configs.targetRevision | quote }}
+  {{- if $secretRef }}
+  secretRef:
+    name: {{ $secretRef | quote }}
+  {{- end }}
+---
+{{- end }}
+{{- if not $bv.selfManaged }}
+{{- if $components.repoURL }}
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform-components
+  namespace: {{ $.Release.Namespace }}
+spec:
+  interval: {{ $interval }}
+  url: {{ $components.repoURL | quote }}
+  ref:
+    branch: {{ default "main" $components.targetRevision | quote }}
+  {{- if $secretRef }}
+  secretRef:
+    name: {{ $secretRef | quote }}
+  {{- end }}
+---
+{{- end }}
+{{- range $cluster := $bv.clusters }}
+{{- if and $cluster.gitopsOverrides $cluster.gitopsOverrides.targetRevision }}
+{{- if $components.repoURL }}
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform-components-{{ $cluster.name }}
+  namespace: {{ $.Release.Namespace }}
+spec:
+  interval: {{ $interval }}
+  url: {{ $components.repoURL | quote }}
+  ref:
+    branch: {{ $cluster.gitopsOverrides.targetRevision | quote }}
+  {{- if $secretRef }}
+  secretRef:
+    name: {{ $secretRef | quote }}
+  {{- end }}
+---
+{{- end }}
+{{- if $configs.repoURL }}
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform-configs-{{ $cluster.name }}
+  namespace: {{ $.Release.Namespace }}
+spec:
+  interval: {{ $interval }}
+  url: {{ $configs.repoURL | quote }}
+  ref:
+    branch: {{ $cluster.gitopsOverrides.targetRevision | quote }}
+  {{- if $secretRef }}
+  secretRef:
+    name: {{ $secretRef | quote }}
+  {{- end }}
+---
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

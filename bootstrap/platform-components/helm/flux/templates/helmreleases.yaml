@@ -1,0 +1,71 @@
+{{- $bv := .Values.bootstrapValues | default dict }}
+{{- if not $bv.selfManaged }}
+{{- $hrOpts := $bv.helmRelease | default dict }}
+{{- $interval := default "5m" $hrOpts.interval }}
+{{- $componentsPath := default "platform-components/helm" ($bv.platformComponents).path }}
+{{- range $cluster := $bv.clusters }}
+{{- $sourceName := "platform-components" }}
+{{- if and $cluster.gitopsOverrides $cluster.gitopsOverrides.targetRevision }}
+{{- $sourceName = printf "platform-components-%s" $cluster.name }}
+{{- end }}
+{{- range $app := $cluster.apps }}
+{{- $isProtected := or (eq $app.name "flux") (eq $app.name "cluster-credential-rotator") }}
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: {{ $cluster.name }}-{{ $app.name }}
+  namespace: {{ $.Release.Namespace }}
+  {{- if $isProtected }}
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+  {{- end }}
+spec:
+  interval: {{ $interval }}
+  releaseName: {{ $app.name }}
+  storageNamespace: {{ ternary "default" $.Release.Namespace (eq $cluster.type "spoke") }}
+  targetNamespace: {{ default $app.name $app.namespace }}
+  {{- if $app.dependsOn }}
+  dependsOn:
+    {{- range $dep := $app.dependsOn }}
+    - name: {{ $cluster.name }}-{{ $dep }}
+    {{- end }}
+  {{- end }}
+  {{- if eq $cluster.type "spoke" }}
+  kubeConfig:
+    secretRef:
+      name: {{ $cluster.name }}-kubeconfig
+  {{- end }}
+  chart:
+    spec:
+      chart: "./{{ $componentsPath }}/{{ default $app.name $app.path }}"
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: {{ $sourceName }}
+        namespace: {{ $.Release.Namespace }}
+  install:
+    createNamespace: true
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  driftDetection:
+    mode: enabled
+  valuesFrom:
+    - kind: ConfigMap
+      name: {{ $cluster.name }}-{{ $app.name }}-values
+      valuesKey: values.generated.yaml
+      optional: true
+    {{- range $extraFile := ($app.extraValuesFiles | default list) }}
+    - kind: ConfigMap
+      name: {{ $cluster.name }}-{{ $app.name }}-values
+      valuesKey: {{ $extraFile }}
+      optional: true
+    {{- end }}
+---
+{{- end }}
+{{- end }}
+{{- end }}
