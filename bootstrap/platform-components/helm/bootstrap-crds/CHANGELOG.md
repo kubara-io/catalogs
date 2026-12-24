@@ -6,6 +6,10 @@ and this chart adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [1.1.1] - 2026-12-23
 ### Changed
+- Updated chart dependency version: kube-prometheus-stack 96.9.4 → 96.9.5
+
+## [1.1.1] - 2026-12-23
+### Changed
 - Updated chart dependency version: kube-prometheus-stack 96.9.3 → 96.9.4
 
 ## [1.1.1] - 2026-12-22
