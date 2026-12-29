@@ -23,6 +23,7 @@
 
 {{- if (eq .cluster.type "hub") }}
 {{- $selfManaged := eq (dig "gitops" "selfManaged" "enabled" .) "enabled" }}
+{{- $gitAuthMode := dig "gitops" "repo" "authMode" "" . }}
 {{- $clusterSecretsProvider := dig "gitops" "clusterSecrets" "provider" "auto-rotator" . }}
 {{- $hubExtraValues := dig "cluster" "extraValuesFiles" (dict) . }}
 clusterSecrets:
@@ -46,6 +47,9 @@ bootstrapValues:
   gitRepository:
     interval: 1m
     secretRef: git-repo-auth
+{{- if eq $gitAuthMode "github-app" }}
+    provider: github
+{{- end }}
   kustomization:
     interval: 1m
   helmRelease:

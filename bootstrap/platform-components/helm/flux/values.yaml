@@ -19,6 +19,7 @@ bootstrapValues:
   gitRepository:
     interval: 1m
     secretRef: git-repo-auth
+    provider: ""
   kustomization:
     interval: 2m
   helmRelease:

@@ -2,6 +2,7 @@
 {{- $gitOpts := $bv.gitRepository | default dict }}
 {{- $interval := default "1m" $gitOpts.interval }}
 {{- $secretRef := default "" $gitOpts.secretRef }}
+{{- $provider := default "" $gitOpts.provider }}
 {{- $components := $bv.platformComponents | default dict }}
 {{- $configs := $bv.platformConfigs | default dict }}
 {{- if $configs.repoURL }}
@@ -15,6 +16,9 @@ spec:
   url: {{ $configs.repoURL | quote }}
   ref:
     branch: {{ default "main" $configs.targetRevision | quote }}
+  {{- if $provider }}
+  provider: {{ $provider | quote }}
+  {{- end }}
   {{- if $secretRef }}
   secretRef:
     name: {{ $secretRef | quote }}
@@ -33,6 +37,9 @@ spec:
   url: {{ $components.repoURL | quote }}
   ref:
     branch: {{ default "main" $components.targetRevision | quote }}
+  {{- if $provider }}
+  provider: {{ $provider | quote }}
+  {{- end }}
   {{- if $secretRef }}
   secretRef:
     name: {{ $secretRef | quote }}
@@ -52,6 +59,9 @@ spec:
   url: {{ $components.repoURL | quote }}
   ref:
     branch: {{ $cluster.gitopsOverrides.targetRevision | quote }}
+  {{- if $provider }}
+  provider: {{ $provider | quote }}
+  {{- end }}
   {{- if $secretRef }}
   secretRef:
     name: {{ $secretRef | quote }}
@@ -69,6 +79,9 @@ spec:
   url: {{ $configs.repoURL | quote }}
   ref:
     branch: {{ $cluster.gitopsOverrides.targetRevision | quote }}
+  {{- if $provider }}
+  provider: {{ $provider | quote }}
+  {{- end }}
   {{- if $secretRef }}
   secretRef:
     name: {{ $secretRef | quote }}

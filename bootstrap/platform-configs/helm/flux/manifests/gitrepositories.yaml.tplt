@@ -1,4 +1,5 @@
 {{- if and (eq .cluster.type "hub") (eq (dig "gitops" "engine" "argocd" .) "flux") (eq (dig "gitops" "selfManaged" "enabled" .) "enabled") -}}
+{{- $gitAuthMode := dig "gitops" "repo" "authMode" "" . -}}
 {{- $gitRepository := dig "gitops" "repo" "git" (dict) . -}}
 {{- if not $gitRepository -}}
 {{- $gitRepository = dig "gitops" "repo" "https" (dict) . -}}
@@ -17,6 +18,9 @@ spec:
   url: {{ $gitRepository.components.url | quote }}
   ref:
     branch: {{ ($gitRepository.components.targetRevision | default "main") | quote }}
+{{- if eq $gitAuthMode "github-app" }}
+  provider: github
+{{- end }}
   secretRef:
     name: git-repo-auth
 {{- range $spoke := .spokes }}
@@ -32,6 +36,9 @@ spec:
   url: {{ $gitRepository.components.url | quote }}
   ref:
     branch: {{ $spoke.gitopsOverrides.targetRevision | quote }}
+{{- if eq $gitAuthMode "github-app" }}
+  provider: github
+{{- end }}
   secretRef:
     name: git-repo-auth
 ---
@@ -45,6 +52,9 @@ spec:
   url: {{ $gitRepository.configs.url | quote }}
   ref:
     branch: {{ $spoke.gitopsOverrides.targetRevision | quote }}
+{{- if eq $gitAuthMode "github-app" }}
+  provider: github
+{{- end }}
   secretRef:
     name: git-repo-auth
 {{- end }}
