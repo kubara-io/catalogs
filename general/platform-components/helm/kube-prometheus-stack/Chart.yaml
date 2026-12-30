@@ -3,14 +3,14 @@ apiVersion: v2
 name: kube-prometheus-stack
 description: Umbrella Chart for kube-prometheus-stack
 type: application
-version: 13.2.1
+version: 13.3.0
 dependencies:
   - name: template-library
     repository: file://../template-library
     version: 0.5.0
   - name: kube-prometheus-stack
     repository: https://prometheus-community.github.io/helm-charts
-    version: 96.13.1
+    version: 96.14.0
   - name: prometheus-blackbox-exporter
     repository: https://prometheus-community.github.io/helm-charts
     version: 13.0.1
