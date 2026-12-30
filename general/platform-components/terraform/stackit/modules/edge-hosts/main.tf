@@ -16,6 +16,10 @@ resource "stackit_network" "this" {
   name             = var.network_name
   ipv4_nameservers = var.ipv4_nameservers
   ipv4_prefix      = var.ipv4_prefix
+
+  labels = {
+    managed-by = "kubara.io"
+  }
 }
 
 resource "stackit_security_group" "this" {
@@ -56,6 +60,10 @@ resource "stackit_volume" "this" {
     type = "image"
     id   = var.image_id
   }
+
+  labels = {
+    managed-by = "kubara.io"
+  }
 }
 
 resource "stackit_network_interface" "this" {
@@ -83,6 +91,10 @@ resource "stackit_server" "this" {
   }
 
   network_interfaces = [stackit_network_interface.this[each.key].network_interface_id]
+
+  labels = {
+    managed-by = "kubara.io"
+  }
 }
 
 resource "stackit_public_ip" "this" {
@@ -91,5 +103,5 @@ resource "stackit_public_ip" "this" {
 
   project_id           = var.project_id
   network_interface_id = stackit_network_interface.this[each.key].network_interface_id
-  labels               = merge(var.common_labels, each.value.labels, { role = lower(each.value.role) })
+  labels               = merge(var.common_labels, each.value.labels, { role = lower(each.value.role), managed-by = "kubara.io" })
 }

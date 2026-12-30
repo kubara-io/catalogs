@@ -18,6 +18,10 @@ resource "stackit_ske_cluster" "this" {
       name
     ]
   }
+
+  labels = {
+    managed-by = "kubara.io"
+  }
 }
 
 resource "stackit_ske_kubeconfig" "this" {
