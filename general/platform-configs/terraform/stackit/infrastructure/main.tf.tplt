@@ -64,7 +64,7 @@ module "ske_cluster" {
 }
 
 locals {
-  ske_name_prefix        = substr(var.name, 0, 5)
+  ske_name_prefix        = trim(substr(var.name, 0, 5), "-")
   ske_name_suffix_length = 10 - length(local.ske_name_prefix)
 }
 

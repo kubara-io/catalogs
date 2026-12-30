@@ -1,0 +1,19 @@
+{{- $bv := .Values.bootstrapValues | default dict }}
+{{- if and $bv.selfManaged $bv.clusterName }}
+{{- $ksOpts := $bv.kustomization | default dict }}
+{{- $interval := default "1m" $ksOpts.interval }}
+{{- $configsPath := default "platform-configs" ($bv.platformConfigs).path }}
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: {{ $bv.clusterName }}-flux-manifests
+  namespace: {{ $.Release.Namespace }}
+spec:
+  interval: {{ $interval }}
+  path: "./{{ $configsPath }}/{{ $bv.clusterName }}/helm/flux/manifests"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: platform-configs
+    namespace: {{ $.Release.Namespace }}
+{{- end }}

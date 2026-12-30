@@ -1,0 +1,183 @@
+{{- if and (eq .cluster.type "hub") (eq (dig "gitops" "engine" "argocd" .) "flux") (eq (dig "gitops" "selfManaged" "enabled" .) "enabled") -}}
+{{- $gitRepository := dig "gitops" "repo" "git" (dict) . -}}
+{{- if not $gitRepository -}}
+{{- $gitRepository = dig "gitops" "repo" "https" (dict) . -}}
+{{- end -}}
+{{- if not $gitRepository -}}
+{{- $gitRepository = dig "gitops" "repo" "oci" (dict) . -}}
+{{- end -}}
+{{- $componentsPath := ($gitRepository.components.path | default "platform-components/helm") -}}
+{{- $hubExtraValues := dig "cluster" "extraValuesFiles" (dict) . -}}
+{{- $serviceDeps := dict
+  "kube-prometheus-stack" (list "cert-manager" "external-secrets")
+  "oauth2-proxy" (list "external-secrets" "traefik")
+  "kyverno-policies" (list "kyverno")
+  "kyverno-policy-reporter" (list "kyverno" "traefik")
+  "longhorn" (list "traefik")
+  "headlamp" (list "traefik")
+  "homer-dashboard" (list "traefik")
+-}}
+# AUTO-GENERATED; DO NOT MODIFY;
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: {{ .cluster.name }}-cluster-credential-rotator
+  namespace: flux-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  interval: 5m
+  releaseName: cluster-credential-rotator
+  storageNamespace: flux-system
+  targetNamespace: kubara-system
+  chart:
+    spec:
+      chart: "./{{ $componentsPath }}/cluster-credential-rotator"
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: platform-components
+        namespace: flux-system
+  install:
+    createNamespace: true
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  driftDetection:
+    mode: enabled
+  valuesFrom:
+    - kind: ConfigMap
+      name: {{ .cluster.name }}-cluster-credential-rotator-values
+      valuesKey: values.generated.yaml
+{{- range $extraFile := (index $hubExtraValues "cluster-credential-rotator" | default list) }}
+    - kind: ConfigMap
+      name: {{ $.cluster.name }}-cluster-credential-rotator-values
+      valuesKey: {{ $extraFile }}
+{{- end }}
+{{- range $serviceName := keys .cluster.services | sortAlpha }}
+{{- if and (ne $serviceName "cluster-credential-rotator") (eq (index $.cluster.services $serviceName "status" | default "disabled") "enabled") }}
+{{- $chartPath := dig "catalog" "services" $serviceName "chartPath" $serviceName $ }}
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: {{ $.cluster.name }}-{{ $serviceName }}
+  namespace: flux-system
+spec:
+  interval: 5m
+  releaseName: {{ $serviceName }}
+  storageNamespace: flux-system
+  targetNamespace: {{ $serviceName }}
+{{- $hubDeps := list -}}
+{{- range $dep := (index $serviceDeps $serviceName | default list) -}}
+  {{- if eq (dig $dep "status" "disabled" $.cluster.services) "enabled" -}}
+    {{- $hubDeps = append $hubDeps $dep -}}
+  {{- end -}}
+{{- end -}}
+{{- if $hubDeps }}
+  dependsOn:
+{{- range $dep := $hubDeps }}
+    - name: {{ $.cluster.name }}-{{ $dep }}
+{{- end }}
+{{- end }}
+  chart:
+    spec:
+      chart: "./{{ $componentsPath }}/{{ $chartPath }}"
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: platform-components
+        namespace: flux-system
+  install:
+    createNamespace: true
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  driftDetection:
+    mode: enabled
+  valuesFrom:
+    - kind: ConfigMap
+      name: {{ $.cluster.name }}-{{ $serviceName }}-values
+      valuesKey: values.generated.yaml
+{{- range $extraFile := (index $hubExtraValues $chartPath | default list) }}
+    - kind: ConfigMap
+      name: {{ $.cluster.name }}-{{ $serviceName }}-values
+      valuesKey: {{ $extraFile }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- range $spoke := .spokes }}
+{{- $spokeExtraValues := dig "extraValuesFiles" (dict) $spoke }}
+{{- $sourceName := "platform-components" }}
+{{- if and $spoke.gitopsOverrides $spoke.gitopsOverrides.targetRevision }}
+{{- $sourceName = printf "platform-components-%s" $spoke.name }}
+{{- end }}
+{{- range $serviceName := keys $spoke.services | sortAlpha }}
+{{- if eq (index $spoke.services $serviceName "status" | default "disabled") "enabled" }}
+{{- $chartPath := dig "catalog" "services" $serviceName "chartPath" $serviceName $ }}
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: {{ $spoke.name }}-{{ $serviceName }}
+  namespace: flux-system
+spec:
+  interval: 5m
+  releaseName: {{ $serviceName }}
+  storageNamespace: default
+  targetNamespace: {{ $serviceName }}
+{{- $spokeDeps := list -}}
+{{- range $dep := (index $serviceDeps $serviceName | default list) -}}
+  {{- if eq (dig $dep "status" "disabled" $spoke.services) "enabled" -}}
+    {{- $spokeDeps = append $spokeDeps $dep -}}
+  {{- end -}}
+{{- end -}}
+{{- if $spokeDeps }}
+  dependsOn:
+{{- range $dep := $spokeDeps }}
+    - name: {{ $spoke.name }}-{{ $dep }}
+{{- end }}
+{{- end }}
+  kubeConfig:
+    secretRef:
+      name: {{ $spoke.name }}-kubeconfig
+  chart:
+    spec:
+      chart: "./{{ $componentsPath }}/{{ $chartPath }}"
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: {{ $sourceName }}
+        namespace: flux-system
+  install:
+    createNamespace: true
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  driftDetection:
+    mode: enabled
+  valuesFrom:
+    - kind: ConfigMap
+      name: {{ $spoke.name }}-{{ $serviceName }}-values
+      valuesKey: values.generated.yaml
+{{- range $extraFile := (index $spokeExtraValues $chartPath | default list) }}
+    - kind: ConfigMap
+      name: {{ $spoke.name }}-{{ $serviceName }}-values
+      valuesKey: {{ $extraFile }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end -}}

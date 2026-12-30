@@ -1,0 +1,132 @@
+{{- if (.Values.rbac).create }}
+{{- $viewerSA := default "headlamp-viewer" ((.Values.rbac).viewer).serviceAccountName }}
+{{- $adminCfg := (.Values.rbac).admin | default dict }}
+{{- $adminEnabled := true }}
+{{- if hasKey $adminCfg "create" }}
+{{- $adminEnabled = $adminCfg.create }}
+{{- end }}
+{{- $adminSA := default "headlamp-admin" $adminCfg.serviceAccountName }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $viewerSA }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: headlamp
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: headlamp-viewer
+  labels:
+    app.kubernetes.io/name: headlamp
+rules:
+  - apiGroups: [""]
+    resources:
+      - namespaces
+      - nodes
+      - pods
+      - pods/log
+      - events
+      - services
+      - configmaps
+      - endpoints
+      - persistentvolumes
+      - persistentvolumeclaims
+      - serviceaccounts
+      - resourcequotas
+      - limitranges
+    verbs: ["get", "list", "watch"]
+  - apiGroups:
+      - apps
+      - batch
+      - autoscaling
+      - policy
+      - discovery.k8s.io
+      - networking.k8s.io
+      - gateway.networking.k8s.io
+      - storage.k8s.io
+      - rbac.authorization.k8s.io
+      - apiextensions.k8s.io
+      - coordination.k8s.io
+      - metrics.k8s.io
+      - cert-manager.io
+      - acme.cert-manager.io
+      - external-secrets.io
+      - generators.external-secrets.io
+      - monitoring.coreos.com
+      - traefik.io
+      - hub.traefik.io
+      - source.toolkit.fluxcd.io
+      - kustomize.toolkit.fluxcd.io
+      - helm.toolkit.fluxcd.io
+      - notification.toolkit.fluxcd.io
+      - image.toolkit.fluxcd.io
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: headlamp-viewer
+  labels:
+    app.kubernetes.io/name: headlamp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: headlamp-viewer
+subjects:
+  - kind: ServiceAccount
+    name: {{ $viewerSA }}
+    namespace: {{ .Release.Namespace }}
+  {{- if $adminEnabled }}
+  - kind: ServiceAccount
+    name: {{ $adminSA }}
+    namespace: {{ .Release.Namespace }}
+  {{- end }}
+{{- if $adminEnabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $adminSA }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: headlamp
+automountServiceAccountToken: false
+---
+# Grants patch on Flux CRDs for Sync/Suspend/Resume/Force-Reconcile UI actions.
+# Note: patch on Flux CRDs allows modifying reconciliation specs and is effectively cluster-admin equivalent.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: headlamp-admin
+  labels:
+    app.kubernetes.io/name: headlamp
+rules:
+  - apiGroups:
+      - source.toolkit.fluxcd.io
+      - kustomize.toolkit.fluxcd.io
+      - helm.toolkit.fluxcd.io
+      - notification.toolkit.fluxcd.io
+      - image.toolkit.fluxcd.io
+    resources: ["*"]
+    verbs: ["patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: headlamp-admin
+  labels:
+    app.kubernetes.io/name: headlamp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: headlamp-admin
+subjects:
+  - kind: ServiceAccount
+    name: {{ $adminSA }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}
+{{- end }}

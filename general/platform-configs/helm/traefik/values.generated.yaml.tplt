@@ -157,6 +157,6 @@ gatewayCertificate:
   }}
 {{- end }}
 
-{{- if and $gateway $oauth2ProxyEnabled (eq .cluster.type "hub") }}
+{{- if and $gateway $oauth2ProxyEnabled (eq .cluster.type "hub") (eq (dig "gitops" "engine" "argocd" .) "argocd") }}
 argocdGatewayAuth: true
 {{- end }}
