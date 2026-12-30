@@ -10,4 +10,4 @@ dependencies:
     version: 0.5.0
   - name: headlamp
     repository: https://kubernetes-sigs.github.io/headlamp/
-    version: ">=0.30.0"
+    version: "0.47.0"

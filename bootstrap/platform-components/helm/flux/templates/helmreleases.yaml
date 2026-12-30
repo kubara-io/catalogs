@@ -58,12 +58,10 @@ spec:
     - kind: ConfigMap
       name: {{ $cluster.name }}-{{ $app.name }}-values
       valuesKey: values.generated.yaml
-      optional: true
     {{- range $extraFile := ($app.extraValuesFiles | default list) }}
     - kind: ConfigMap
       name: {{ $cluster.name }}-{{ $app.name }}-values
       valuesKey: {{ $extraFile }}
-      optional: true
     {{- end }}
 ---
 {{- end }}

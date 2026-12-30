@@ -8,10 +8,15 @@
 {{- end -}}
 {{- $componentsPath := ($gitRepository.components.path | default "platform-components/helm") -}}
 {{- $hubExtraValues := dig "cluster" "extraValuesFiles" (dict) . -}}
-{{- $hubCertManagerEnabled := eq (dig "cluster" "services" "cert-manager" "status" "disabled" .) "enabled" -}}
-{{- $hubExternalSecretsEnabled := eq (dig "cluster" "services" "external-secrets" "status" "disabled" .) "enabled" -}}
-{{- $hubTraefikEnabled := eq (dig "cluster" "services" "traefik" "status" "disabled" .) "enabled" -}}
-{{- $hubKyvernoEnabled := eq (dig "cluster" "services" "kyverno" "status" "disabled" .) "enabled" -}}
+{{- $serviceDeps := dict
+  "kube-prometheus-stack" (list "cert-manager" "external-secrets")
+  "oauth2-proxy" (list "external-secrets" "traefik")
+  "kyverno-policies" (list "kyverno")
+  "kyverno-policy-reporter" (list "kyverno" "traefik")
+  "longhorn" (list "traefik")
+  "headlamp" (list "traefik")
+  "homer-dashboard" (list "traefik")
+-}}
 # AUTO-GENERATED; DO NOT MODIFY;
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -48,12 +53,10 @@ spec:
     - kind: ConfigMap
       name: {{ .cluster.name }}-cluster-credential-rotator-values
       valuesKey: values.generated.yaml
-      optional: true
 {{- range $extraFile := (index $hubExtraValues "cluster-credential-rotator" | default list) }}
     - kind: ConfigMap
       name: {{ $.cluster.name }}-cluster-credential-rotator-values
       valuesKey: {{ $extraFile }}
-      optional: true
 {{- end }}
 {{- range $serviceName := keys .cluster.services | sortAlpha }}
 {{- if and (ne $serviceName "cluster-credential-rotator") (eq (index $.cluster.services $serviceName "status" | default "disabled") "enabled") }}
@@ -70,17 +73,10 @@ spec:
   storageNamespace: flux-system
   targetNamespace: {{ $serviceName }}
 {{- $hubDeps := list -}}
-{{- if eq $serviceName "kube-prometheus-stack" -}}
-  {{- if $hubCertManagerEnabled }}{{ $hubDeps = append $hubDeps "cert-manager" }}{{ end -}}
-  {{- if $hubExternalSecretsEnabled }}{{ $hubDeps = append $hubDeps "external-secrets" }}{{ end -}}
-{{- else if eq $serviceName "oauth2-proxy" -}}
-  {{- if $hubExternalSecretsEnabled }}{{ $hubDeps = append $hubDeps "external-secrets" }}{{ end -}}
-  {{- if $hubTraefikEnabled }}{{ $hubDeps = append $hubDeps "traefik" }}{{ end -}}
-{{- else if eq $serviceName "kyverno-policies" -}}
-  {{- if $hubKyvernoEnabled }}{{ $hubDeps = append $hubDeps "kyverno" }}{{ end -}}
-{{- else if eq $serviceName "kyverno-policy-reporter" -}}
-  {{- if $hubKyvernoEnabled }}{{ $hubDeps = append $hubDeps "kyverno" }}{{ end -}}
-  {{- if $hubTraefikEnabled }}{{ $hubDeps = append $hubDeps "traefik" }}{{ end -}}
+{{- range $dep := (index $serviceDeps $serviceName | default list) -}}
+  {{- if eq (dig $dep "status" "disabled" $.cluster.services) "enabled" -}}
+    {{- $hubDeps = append $hubDeps $dep -}}
+  {{- end -}}
 {{- end -}}
 {{- if $hubDeps }}
   dependsOn:
@@ -111,21 +107,15 @@ spec:
     - kind: ConfigMap
       name: {{ $.cluster.name }}-{{ $serviceName }}-values
       valuesKey: values.generated.yaml
-      optional: true
 {{- range $extraFile := (index $hubExtraValues $chartPath | default list) }}
     - kind: ConfigMap
       name: {{ $.cluster.name }}-{{ $serviceName }}-values
       valuesKey: {{ $extraFile }}
-      optional: true
 {{- end }}
 {{- end }}
 {{- end }}
 {{- range $spoke := .spokes }}
 {{- $spokeExtraValues := dig "extraValuesFiles" (dict) $spoke }}
-{{- $spokeCertManagerEnabled := eq (dig "services" "cert-manager" "status" "disabled" $spoke) "enabled" }}
-{{- $spokeExternalSecretsEnabled := eq (dig "services" "external-secrets" "status" "disabled" $spoke) "enabled" }}
-{{- $spokeTraefikEnabled := eq (dig "services" "traefik" "status" "disabled" $spoke) "enabled" }}
-{{- $spokeKyvernoEnabled := eq (dig "services" "kyverno" "status" "disabled" $spoke) "enabled" }}
 {{- $sourceName := "platform-components" }}
 {{- if and $spoke.gitopsOverrides $spoke.gitopsOverrides.targetRevision }}
 {{- $sourceName = printf "platform-components-%s" $spoke.name }}
@@ -145,17 +135,10 @@ spec:
   storageNamespace: default
   targetNamespace: {{ $serviceName }}
 {{- $spokeDeps := list -}}
-{{- if eq $serviceName "kube-prometheus-stack" -}}
-  {{- if $spokeCertManagerEnabled }}{{ $spokeDeps = append $spokeDeps "cert-manager" }}{{ end -}}
-  {{- if $spokeExternalSecretsEnabled }}{{ $spokeDeps = append $spokeDeps "external-secrets" }}{{ end -}}
-{{- else if eq $serviceName "oauth2-proxy" -}}
-  {{- if $spokeExternalSecretsEnabled }}{{ $spokeDeps = append $spokeDeps "external-secrets" }}{{ end -}}
-  {{- if $spokeTraefikEnabled }}{{ $spokeDeps = append $spokeDeps "traefik" }}{{ end -}}
-{{- else if eq $serviceName "kyverno-policies" -}}
-  {{- if $spokeKyvernoEnabled }}{{ $spokeDeps = append $spokeDeps "kyverno" }}{{ end -}}
-{{- else if eq $serviceName "kyverno-policy-reporter" -}}
-  {{- if $spokeKyvernoEnabled }}{{ $spokeDeps = append $spokeDeps "kyverno" }}{{ end -}}
-  {{- if $spokeTraefikEnabled }}{{ $spokeDeps = append $spokeDeps "traefik" }}{{ end -}}
+{{- range $dep := (index $serviceDeps $serviceName | default list) -}}
+  {{- if eq (dig $dep "status" "disabled" $spoke.services) "enabled" -}}
+    {{- $spokeDeps = append $spokeDeps $dep -}}
+  {{- end -}}
 {{- end -}}
 {{- if $spokeDeps }}
   dependsOn:
@@ -189,12 +172,10 @@ spec:
     - kind: ConfigMap
       name: {{ $spoke.name }}-{{ $serviceName }}-values
       valuesKey: values.generated.yaml
-      optional: true
 {{- range $extraFile := (index $spokeExtraValues $chartPath | default list) }}
     - kind: ConfigMap
       name: {{ $spoke.name }}-{{ $serviceName }}-values
       valuesKey: {{ $extraFile }}
-      optional: true
 {{- end }}
 {{- end }}
 {{- end }}
