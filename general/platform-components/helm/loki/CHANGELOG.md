@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-30
+### Changed
+- Updated chart dependency version: loki 22.0.1 → 22.8.1
+
 ## [2.0.0] - 2026-12-30
 ### Changed
 - Migrated `loki` chart dependency from `https://grafana.github.io/helm-charts` to `oci://ghcr.io/grafana-community/helm-charts` (`loki 7.8.0 → 22.0.1`, includes security fix for GHSA-jmcf-mrh6-hp33)
